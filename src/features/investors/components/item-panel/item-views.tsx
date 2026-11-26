@@ -248,7 +248,7 @@ function PlanView({ plan, onOpen }: { plan: PlanDetail; onOpen: Open }): React.J
             ['Start', date(plan.startDate)],
             ['End', date(plan.endDate)],
             ['Folio', plan.folioNumber],
-            ['Failed', plan.installmentsPlaced > plan.installmentsSucceeded ? String(plan.installmentsPlaced - plan.installmentsSucceeded) : null],
+            ['Failed', plan.installmentsFailed ? String(plan.installmentsFailed) : null],
           ]}
         />
       </Section>

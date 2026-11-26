@@ -29,7 +29,7 @@ function Schedule({ plan }: { plan: Plan }): React.JSX.Element {
 function Progress({ plan }: { plan: Plan }): React.JSX.Element {
   const done = plan.installmentsSucceeded;
   const pct = plan.totalInstallments ? (done / plan.totalInstallments) * 100 : 0;
-  const failed = plan.installmentsPlaced - plan.installmentsSucceeded;
+  const failed = plan.installmentsFailed ?? 0;
   return (
     <div className="min-w-[120px]">
       <span className="tabular text-[12.5px] text-ink">

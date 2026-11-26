@@ -559,7 +559,7 @@ function SipProgressCard({ sips }: { sips: Plan[] }): React.JSX.Element {
         ) : (
           <ul className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
             {shown.map((plan) => {
-              const failed = plan.installmentsPlaced - plan.installmentsSucceeded;
+              const failed = plan.installmentsFailed ?? 0;
               return (
                 <li key={plan.id} className="flex items-center gap-3">
                   <ProgressRing done={plan.installmentsSucceeded} total={plan.totalInstallments} failed={failed} />

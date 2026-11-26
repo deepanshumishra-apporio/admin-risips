@@ -409,6 +409,8 @@ export type Plan = {
   remainingInstallments: number | null;
   installmentsPlaced: number;
   installmentsSucceeded: number;
+  /** Instalments in state failed (not ones still in progress). Missing from an older admin backend. */
+  installmentsFailed?: number;
   pause: { state: string | null; from: string | null; to: string | null } | null;
   mandate: { type: string; status: string; umrn?: string | null } | null;
   folioNumber: string | null;
