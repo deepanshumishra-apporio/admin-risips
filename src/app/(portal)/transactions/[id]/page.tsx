@@ -48,7 +48,9 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     ['Units', dash(o.processedUnits ?? o.units)],
     ['NAV', d.nav ? `₹${d.nav}` : '—'],
     ['Payment mode', dash(d.paymentMode)],
-    ['Reference no.', <span key="ref" className="tabular break-all">{d.paymentReference ?? d.reference}</span>],
+    // The order's own reference (#MF…), as on every other order; the payment's id on its own line (PROD-ADM-018)
+    ['Reference no.', <span key="ref" className="tabular break-all">{d.reference}</span>],
+    ...(d.paymentReference ? ([['Payment reference', <span key="pay" className="tabular break-all">{d.paymentReference}</span>]] as [string, React.ReactNode][]) : []),
     ...(o.failureReason ? ([['Reason', <span key="why" className="text-danger">{o.failureReason}</span>]] as [string, React.ReactNode][]) : []),
   ];
 

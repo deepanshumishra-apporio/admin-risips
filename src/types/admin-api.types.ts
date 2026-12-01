@@ -1438,6 +1438,8 @@ export type AumSummary = {
   assetClasses: { key: AssetClassKey; label: string }[];
   /** When holdings were last valued; null before the first run. */
   valuedAt: string | null;
+  /** The last valuation could value nobody (FP down); the figures are from valuedAt. Absent from an older admin API. */
+  valuationFailedAt?: string | null;
 };
 
 export type AumHolding = {

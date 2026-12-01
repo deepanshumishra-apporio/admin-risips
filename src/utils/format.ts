@@ -25,11 +25,20 @@ export function formatCount(value: number): string {
   return value.toLocaleString('en-IN');
 }
 
+/** A bare calendar date ("2026-11-28"): FP's dates for SIP instalments, NAVs and so on carry no time of day. */
+export const isDateOnly = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * The date in India. A bare date is that calendar day as it is (read as UTC, so no time zone can move it); a timestamp
+ * is the day it was in India, whatever zone the server runs in.
+ */
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', {
+  const dateOnly = isDateOnly(iso);
+  return new Date(dateOnly ? `${iso}T00:00:00Z` : iso).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: dateOnly ? 'UTC' : 'Asia/Kolkata',
   });
 }
 
@@ -48,8 +57,12 @@ export function formatInrString(amount: string | null | undefined, opts?: { comp
   return Number.isFinite(value) ? formatInr(value, opts) : '—';
 }
 
-/** Date and time in India, for audit-style timestamps. */
+/**
+ * Date and time in India, for audit-style timestamps. A bare date has no time of day, so it is shown as a date only
+ * (otherwise it would read as midnight UTC, "05:30 am").
+ */
 export function formatDateTime(iso: string): string {
+  if (isDateOnly(iso)) return formatDate(iso);
   return new Date(iso).toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',

@@ -72,6 +72,13 @@ export default async function TotalAumPage({ searchParams }: Props): Promise<Rea
       />
 
       <div className="space-y-5">
+        {summary.valuationFailedAt ? (
+          <p role="status" className="rounded-md border border-warn/20 bg-warn-soft px-4 py-3 text-[13.5px] text-warn">
+            {summary.valuedAt
+              ? `Holdings couldn’t be valued at ${formatDateTime(summary.valuationFailedAt)} (the fund platform didn’t answer). These figures are from ${formatDateTime(summary.valuedAt)}.`
+              : `Holdings couldn’t be valued yet (the fund platform didn’t answer at ${formatDateTime(summary.valuationFailedAt)}). AUM fills in once it answers; it is tried every 15 minutes.`}
+          </p>
+        ) : null}
         <MetricSection
           columns={4}
           metrics={[
@@ -117,7 +124,7 @@ export default async function TotalAumPage({ searchParams }: Props): Promise<Rea
                 {list.items.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-10 text-center text-ink-muted">
-                      {summary.valuedAt ? 'No holdings match these filters.' : 'Holdings are being valued for the first time. Refresh in a few minutes.'}
+                      {summary.valuedAt ? 'No holdings match these filters.' : summary.valuationFailedAt ? 'Holdings couldn’t be valued yet. See the note above.' : 'Holdings are being valued for the first time. Refresh in a few minutes.'}
                     </td>
                   </tr>
                 ) : (
