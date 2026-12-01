@@ -1,11 +1,12 @@
 'use client';
 
-import { ChevronDown, LogOut, PanelLeft, PanelLeftOpen, Search } from 'lucide-react';
+import { ChevronDown, LogOut, PanelLeft, PanelLeftOpen, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { entriesFor, isGroup, type NavItem } from '@/components/layout/nav-items';
+import { QuickSearch } from '@/components/layout/quick-search';
 import { useSidebar } from '@/components/layout/sidebar-state';
 import { Tooltip } from '@/components/ui/tooltip';
 import { signOut } from '@/features/auth/actions';
@@ -17,7 +18,11 @@ const ItemClass = 'flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13
 
 export function Sidebar({ permissions }: { permissions: Permission[] }): React.JSX.Element {
   const pathname = usePathname();
-  const { collapsed, toggle } = useSidebar();
+  const { collapsed: railCollapsed, toggle, drawer, setDrawer, setSearch } = useSidebar();
+  // The drawer (below 1024px) always shows the full menu.
+  const collapsed = railCollapsed && !drawer;
+  // Opening a page closes the drawer.
+  useEffect(() => setDrawer(false), [pathname, setDrawer]);
   // A group opens by itself while one of its pages is open; a click opens or closes it for good.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   // The Inbox shows the live unread count the topbar bell reads.
@@ -67,17 +72,24 @@ export function Sidebar({ permissions }: { permissions: Permission[] }): React.J
   };
 
   return (
+    <>
+    {drawer ? (
+      <button type="button" aria-label="Close menu" onClick={() => setDrawer(false)} className="fixed inset-0 z-50 bg-navy/35 lg:hidden" />
+    ) : null}
     <aside
       className={cn(
-        'sticky top-[var(--shell-header)] hidden h-[calc(100vh-var(--shell-header))] w-[var(--shell-sidebar)]',
         // Follows the theme: white in light mode, navy in dark mode.
-        'shrink-0 flex-col overflow-hidden border-r border-line bg-chrome text-ink transition-[width] duration-200 lg:flex',
+        'shrink-0 flex-col overflow-hidden border-r border-line bg-chrome text-ink transition-[width] duration-200',
+        drawer
+          ? 'fixed top-0 left-0 z-50 flex h-dvh w-[252px] shadow-2xl lg:hidden'
+          : 'sticky top-[var(--shell-header)] hidden h-[calc(100vh-var(--shell-header))] w-[var(--shell-sidebar)] lg:flex',
       )}
     >
       <div className={cn('p-3', collapsed && 'px-2')}>
         <Tooltip label="Quick search" hint="Ctrl K" disabled={!collapsed}>
         <button
           type="button"
+          onClick={() => setSearch(true)}
           className={cn(
             'flex w-full items-center gap-2 rounded-md border border-line-strong bg-surface-sunken text-left text-[13px] text-ink-muted transition-colors hover:bg-surface',
             collapsed ? 'justify-center px-0 py-2' : 'px-2.5 py-2',
@@ -142,15 +154,17 @@ export function Sidebar({ permissions }: { permissions: Permission[] }): React.J
           collapsed ? 'flex-col gap-1.5' : 'justify-between',
         )}
       >
-        <Tooltip label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} hint="Ctrl B">
+        <Tooltip label={drawer ? 'Close menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'} hint={drawer ? undefined : 'Ctrl B'}>
         <button
           type="button"
-          onClick={toggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={drawer ? () => setDrawer(false) : toggle}
+          aria-label={drawer ? 'Close menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
           className="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
         >
-          {collapsed ? (
+          {drawer ? (
+            <X className="size-4" strokeWidth={1.9} />
+          ) : collapsed ? (
             <PanelLeftOpen className="size-4" strokeWidth={1.9} />
           ) : (
             <PanelLeft className="size-4" strokeWidth={1.9} />
@@ -175,5 +189,7 @@ export function Sidebar({ permissions }: { permissions: Permission[] }): React.J
         </Tooltip>
       </div>
     </aside>
+    <QuickSearch permissions={permissions} />
+    </>
   );
 }

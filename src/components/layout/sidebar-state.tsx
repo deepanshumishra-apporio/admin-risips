@@ -8,9 +8,17 @@ const StorageKey = 'risips.sidebar.collapsed';
 type SidebarState = {
   collapsed: boolean;
   toggle: () => void;
+  /** Below 1024px the rail is hidden; the topbar's menu button opens it as a drawer over the page (PROD-ADM-022). */
+  drawer: boolean;
+  setDrawer: (open: boolean) => void;
+  /** Quick search (Ctrl K), at every width. */
+  search: boolean;
+  setSearch: (open: boolean) => void;
 };
 
-const SidebarContext = createContext<SidebarState>({ collapsed: false, toggle: () => {} });
+const SidebarContext = createContext<SidebarState>({
+  collapsed: false, toggle: () => {}, drawer: false, setDrawer: () => {}, search: false, setSearch: () => {},
+});
 
 export function useSidebar(): SidebarState {
   return useContext(SidebarContext);
@@ -26,6 +34,8 @@ export function useSidebar(): SidebarState {
  */
 export function SidebarProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [search, setSearch] = useState(false);
 
   useEffect(() => {
     try {
@@ -49,11 +59,26 @@ export function SidebarProvider({ children }: { children: ReactNode }): React.JS
     });
   }, []);
 
+  // Widening the window past the drawer's breakpoint shows the rail itself, so the drawer closes.
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onChange = (): void => {
+      if (wide.matches) setDrawer(false);
+    };
+    wide.addEventListener('change', onChange);
+    return () => wide.removeEventListener('change', onChange);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key.toLowerCase() === 'b' && (event.metaKey || event.ctrlKey)) {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
         event.preventDefault();
         toggle();
+      } else if (key === 'k') {
+        event.preventDefault();
+        setSearch((open) => !open);
       }
     };
 
@@ -63,7 +88,7 @@ export function SidebarProvider({ children }: { children: ReactNode }): React.JS
   }, [toggle]);
 
   return (
-    <SidebarContext.Provider value={{ collapsed, toggle }}>
+    <SidebarContext.Provider value={{ collapsed, toggle, drawer, setDrawer, search, setSearch }}>
       <div style={{ ['--shell-sidebar' as string]: collapsed ? '60px' : '252px' }}>{children}</div>
     </SidebarContext.Provider>
   );

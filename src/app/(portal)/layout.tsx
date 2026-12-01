@@ -25,7 +25,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     <ThemeProvider initial={theme}>
       <SidebarProvider>
         <div className="min-h-screen bg-canvas">
-          <Topbar account={account} />
+          <Topbar account={account} permissions={staff.permissions} />
 
           <div className="flex">
             <Sidebar permissions={staff.permissions} />

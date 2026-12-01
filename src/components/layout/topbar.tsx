@@ -1,5 +1,6 @@
 'use client';
 
+import { Menu } from 'lucide-react';
 import Link from 'next/link';
 
 import { AccountMenu, type Account } from '@/components/layout/account-menu';
@@ -8,13 +9,14 @@ import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useSidebar } from '@/components/layout/sidebar-state';
 import { ThemeToggle } from '@/components/layout/theme-switcher';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
+import type { Permission } from '@/types/admin-api.types';
 import { cn } from '@/utils/cn';
 
 /** The top of the shell. Its left cell is the head of the sidebar — the
  *  logo — and tracks the sidebar's width, so the two read as one column; the
  *  rest is the breadcrumb, the theme switch, alerts and the signed-in admin. */
-export function Topbar({ account }: { account: Account }): React.JSX.Element {
-  const { collapsed } = useSidebar();
+export function Topbar({ account, permissions }: { account: Account; permissions: Permission[] }): React.JSX.Element {
+  const { collapsed, setDrawer } = useSidebar();
 
   return (
     <header className="sticky top-0 z-40 flex h-[var(--shell-header)] items-stretch bg-chrome">
@@ -31,13 +33,22 @@ export function Topbar({ account }: { account: Account }): React.JSX.Element {
       </div>
 
       <div className="flex min-w-0 flex-1 items-center gap-4 border-b border-line px-5">
+        {/* Below 1024px the menu is a drawer (PROD-ADM-022). */}
+        <button
+          type="button"
+          onClick={() => setDrawer(true)}
+          aria-label="Open menu"
+          className="-ml-1.5 rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink lg:hidden"
+        >
+          <Menu className="size-5" strokeWidth={1.9} />
+        </button>
         <Breadcrumbs />
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <ThemeToggle />
           <NotificationBell />
           <span className="mx-1 h-5 w-px bg-line" />
-          <AccountMenu account={account} />
+          <AccountMenu account={account} permissions={permissions} />
         </div>
       </div>
     </header>

@@ -4,23 +4,26 @@ import { ChevronDown, KeyRound, LogOut, Settings, ShieldCheck } from 'lucide-rea
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { canSee, type NavItem } from '@/components/layout/nav-items';
 import { ThemeChooser } from '@/components/layout/theme-switcher';
 import { Avatar } from '@/components/ui/avatar';
 import { signOut } from '@/features/auth/actions';
+import type { Permission } from '@/types/admin-api.types';
 import { cn } from '@/utils/cn';
 
 export type Account = { name: string; email: string; role: string };
 
-const MenuItems = [
+/** Each item shows only to roles that can open it, as in the sidebar (PROD-ADM-023). */
+const MenuItems: Pick<NavItem, 'label' | 'icon' | 'href' | 'permission'>[] = [
   { label: 'Profile and settings', icon: Settings, href: '/profile' },
   { label: 'Change password', icon: KeyRound, href: '/signin/password' },
-  { label: 'Staff and roles', icon: ShieldCheck, href: '/staff' },
+  { label: 'Staff and roles', icon: ShieldCheck, href: '/staff', permission: ['staff.manage', 'roles.manage'] },
 ];
 
 /** The signed-in admin. Name and role are visible without opening the menu —
  *  on a portal where sub-admins see less than a super admin, who you are
  *  signed in as is worth stating rather than hiding behind an icon. */
-export function AccountMenu({ account }: { account: Account }): React.JSX.Element {
+export function AccountMenu({ account, permissions }: { account: Account; permissions: readonly Permission[] }): React.JSX.Element {
   const [open, setOpen] = useState(false);
 
   return (
@@ -61,7 +64,7 @@ export function AccountMenu({ account }: { account: Account }): React.JSX.Elemen
             </div>
 
             <ul className="py-1">
-              {MenuItems.map((item) => (
+              {MenuItems.filter((item) => canSee(item, permissions)).map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
