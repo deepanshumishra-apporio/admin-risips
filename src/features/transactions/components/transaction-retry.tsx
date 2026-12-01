@@ -96,7 +96,7 @@ export function TransactionRetry({ detail, canAct }: { detail: TransactionDetail
       <div className="flex flex-col items-end gap-1">
         <button type="button" className={Primary} disabled={disabled || pending} title={title} onClick={onRetry}>
           {pending && !open ? <Loader2 className="size-4 animate-spin" /> : null}
-          Retry
+          {detail.retry.kind === 'refresh' ? 'Refresh' : 'Retry'}
         </button>
         {message && !open ? <p className={cn('max-w-[280px] text-right text-[12px]', message.tone === 'ok' ? 'text-success' : 'text-danger')}>{message.text}</p> : null}
         {detail.retry.kind === 'none' && detail.order.state === 'FAILED' ? <p className="max-w-[280px] text-right text-[12px] text-ink-muted">{detail.retry.reason}</p> : null}
