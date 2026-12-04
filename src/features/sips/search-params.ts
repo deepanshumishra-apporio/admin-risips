@@ -5,6 +5,7 @@ import type { SipFrequency, SipStatus } from '@/types/admin-api.types';
 export const SipStatusOptions: { value: string; label: string; statuses: SipStatus[] }[] = [
   { value: '', label: 'Running', statuses: [] },
   { value: 'ACTIVE', label: 'Active', statuses: ['ACTIVE'] },
+  { value: 'PAYMENT_RECEIVED', label: 'Payment received', statuses: ['PAYMENT_RECEIVED'] },
   { value: 'PAUSED', label: 'Paused', statuses: ['PAUSED'] },
   { value: 'BOUNCED', label: 'Bounced', statuses: ['BOUNCED'] },
   { value: 'AWAITING_PAYMENT', label: 'Awaiting payment', statuses: ['AWAITING_PAYMENT'] },
@@ -12,7 +13,7 @@ export const SipStatusOptions: { value: string; label: string; statuses: SipStat
   { value: 'MODIFIED', label: 'Modified', statuses: ['MODIFIED'] },
   { value: 'COMPLETED', label: 'Completed', statuses: ['COMPLETED'] },
   { value: 'FAILED', label: 'Failed', statuses: ['FAILED'] },
-  { value: 'ALL', label: 'All', statuses: ['ACTIVE', 'PAUSED', 'BOUNCED', 'AWAITING_PAYMENT', 'CANCELLED', 'MODIFIED', 'COMPLETED', 'FAILED'] },
+  { value: 'ALL', label: 'All', statuses: ['ACTIVE', 'PAYMENT_RECEIVED', 'PAUSED', 'BOUNCED', 'AWAITING_PAYMENT', 'CANCELLED', 'MODIFIED', 'COMPLETED', 'FAILED'] },
 ];
 
 export const SipFrequencyOptions: { value: '' | SipFrequency; label: string }[] = [
