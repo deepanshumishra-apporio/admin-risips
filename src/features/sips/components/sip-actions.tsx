@@ -176,7 +176,7 @@ export function SipActions({ sip, canAct }: { sip: SipDetail; canAct: boolean })
     return () => clearInterval(timer);
   }, [step]);
 
-  const live = ['ACTIVE', 'PAUSED', 'BOUNCED', 'AWAITING_PAYMENT'].includes(sip.status);
+  const live = ['ACTIVE', 'PAYMENT_RECEIVED', 'PAUSED', 'BOUNCED', 'AWAITING_PAYMENT'].includes(sip.status);
   const paused = sip.status === 'PAUSED';
   const monthly = sip.frequency === 'monthly';
   const why = canAct ? undefined : 'Needs the "Pause, resume, change or cancel SIPs" permission.';

@@ -1359,9 +1359,9 @@ export type FundReturnsReport = {
   truncated: boolean;
 };
 
-/** Where a SIP stands. Bounced: live, but its latest instalment failed. Running = the first four. */
-/** MODIFIED: cancelled because it was changed; a new SIP replaced it. */
-export type SipStatus = 'ACTIVE' | 'PAUSED' | 'BOUNCED' | 'AWAITING_PAYMENT' | 'CANCELLED' | 'MODIFIED' | 'COMPLETED' | 'FAILED';
+/** Where a SIP stands. Bounced: live, but its latest instalment failed. Running = the first five. */
+/** PAYMENT_RECEIVED: first instalment paid, units not allotted yet. MODIFIED: cancelled because it was changed; a new SIP replaced it. */
+export type SipStatus = 'ACTIVE' | 'PAYMENT_RECEIVED' | 'PAUSED' | 'BOUNCED' | 'AWAITING_PAYMENT' | 'CANCELLED' | 'MODIFIED' | 'COMPLETED' | 'FAILED';
 /** daily = every working day, calendar_day_daily = every day. */
 export type SipFrequency = 'daily' | 'calendar_day_daily' | 'weekly' | 'fortnightly' | 'monthly' | 'quarterly';
 
