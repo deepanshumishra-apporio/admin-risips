@@ -29,7 +29,10 @@ export function Sidebar({ permissions }: { permissions: Permission[] }): React.J
   const unread = useUnread();
   const entries = entriesFor(permissions);
 
-  const isActive = (href: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
+  const matches = (href: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
+  // The most specific page wins: on /investors/pending-kyc, "Pending KYC" is lit, not "All investors" (/investors).
+  const allHrefs = entries.flatMap((e) => (isGroup(e) ? e.children : [e])).map((i) => i.href);
+  const isActive = (href: string): boolean => matches(href) && !allHrefs.some((h) => h.length > href.length && h.startsWith(`${href}/`) && matches(h));
 
   /** One page. `top`: a top-level line with its icon; `child`: indented under its group, text only; `icon`: collapsed. */
   const link = (item: NavItem, kind: 'top' | 'child' | 'icon'): React.JSX.Element => {

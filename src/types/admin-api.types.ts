@@ -1004,8 +1004,8 @@ export type MeetingInvestorOption = { id: string; name: string | null; phone: st
 export const HufStatuses = ['DRAFT', 'AWAITING_CONSENT', 'CONSENTED', 'SUBMITTING', 'NSE_FAILED', 'AWAITING_KARTA', 'ACTIVE', 'CANCELLED'] as const;
 export type HufStatus = (typeof HufStatuses)[number];
 
-/** HUF (tax status 03) or company (04): both go through the same onboarding. */
-export const EntityTypes = ['HUF', 'COMPANY'] as const;
+/** HUF (tax status 03), company (04) or an individual (01): all go through the same NSE onboarding. */
+export const EntityTypes = ['HUF', 'COMPANY', 'INDIVIDUAL'] as const;
 export type EntityType = (typeof EntityTypes)[number];
 
 /**
@@ -1129,6 +1129,11 @@ export type HufDetail = HufListItem & {
     bankRemark: string | null;
     fatca: { cams: HufRegistrarStatus; kfin: HufRegistrarStatus } | null;
     authorised: boolean | null;
+    /**
+     * Whether NSE holds the eLog (the investor's online consent record), which it records when an individual approves
+     * on its link with the OTP. With it, an individual needs no signed AOF. Null when NSE reports nothing.
+     */
+    elog?: boolean | null;
     /** The signed AOF at CAMS and KFin; null until one is uploaded. */
     aof?: { cams: HufRegistrarStatus; kfin: HufRegistrarStatus; uploadedAt: string | null } | null;
     /** NSE's KYC check on the entity's PAN (Client KYC Status Report); `failed` blocks orders. */
@@ -1458,3 +1463,176 @@ export type AumHolding = {
 };
 
 export type AumList = { items: AumHolding[]; total: number; offset: number; nextCursor: string | null };
+
+// --- Add investor (an individual on NSE) and the Investors list ---------------------------------
+
+export const IndividualSteps = ['email', 'details', 'profile', 'bank', 'payment', 'nominees'] as const;
+export type IndividualStep = (typeof IndividualSteps)[number];
+
+export type IndividualNominee = { name: string; relationship: string; dateOfBirth: string; share: number };
+
+/** An individual's own details (NSE codes). Dates yyyy-mm-dd; once on NSE the date of birth is the year only. */
+export type IndividualPerson = {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: 'M' | 'F' | 'O' | '';
+  occupation: string;
+  pep: 'N' | 'Y' | 'R' | '';
+  countryOfBirth: string;
+  placeOfBirth: string;
+  taxResidentIndiaOnly: boolean;
+  emailBelongsTo: string;
+  mobileBelongsTo: string;
+  aadhaarLast4: string;
+  aadhaarConsentAt: string | null;
+  panCheckedAt: string | null;
+  /** The PAN's KYC at the KRA, from NSE's KYC check at "Verify PAN". Null until checked; reset when the PAN changes. */
+  kra: KraCheck | null;
+  nominees: IndividualNominee[];
+  nomineeOptOut: boolean | null;
+  bankName: string;
+  bankBranch: string;
+  upiId: string;
+  mandate: { limit: number; validUntil: string; authWith: string } | null;
+};
+
+/** NSE's answer on a PAN's KYC at the KRAs. `ok` only for KYC Registered or Validated. */
+export type KraCheck = {
+  ok: boolean;
+  /** S (found) or F (not found / not compliant). */
+  status: string;
+  /** NSE's words: "KYC REGISTERED", "NOT AVAILABLE", "KYC ON HOLD"... */
+  remark: string;
+  name: string | null;
+  /** Which KRA holds it (CVL, NDML, ...). */
+  kra: string | null;
+  statusDate: string | null;
+  /** Whether the KRA's name matches the name entered (initials and word order allowed). */
+  nameMatches: boolean | null;
+  checkedAt: string;
+};
+
+/** An individual being onboarded (or onboarded) on NSE: the HUF engine's view plus their own details. */
+export type IndividualDetail = HufDetail & {
+  person: IndividualPerson;
+  /** What still blocks "Create investor", by field; empty once every step is done (or once on NSE). */
+  missing: Record<string, string>;
+  /**
+   * The PAN's KYC at the KRA. `required`: "Create investor" needs it compliant (NSE live; UAT has no KYC check).
+   * `problem`: what to do when it isn't. Absent on an older API.
+   */
+  kyc?: { required: boolean; checked: boolean; ok: boolean | null; problem: string | null };
+  /** After "Verify PAN": NSE's client codes for the PAN (empty: none). */
+  panOnNse?: string[];
+  /** After "Verify PAN": NSE's KYC check didn't answer (retry later). */
+  kraError?: string | null;
+  /** The Digio check (PAN card, Aadhaar via DigiLocker, bank ₹1), which "Create investor" needs when it is switched on. */
+  digio?: DigioStatus;
+};
+
+export type DigioState = 'NOT_STARTED' | 'STALE' | 'SENT' | 'IN_PROGRESS' | 'PASSED' | 'FAILED' | 'EXPIRED';
+/** One Digio check as the NSE backend keeps it: masked values and verdicts only. */
+export type DigioCheck = {
+  requestId: string | null;
+  reference: string;
+  state: Exclude<DigioState, 'NOT_STARTED' | 'STALE'>;
+  digioStatus: string | null;
+  startedAt: string;
+  checkedAt: string | null;
+  finishedAt: string | null;
+  /** 1 for the first check, then one more each time it is started again (absent on checks before 4 Dec 2026). */
+  attempt?: number;
+  /** NSDL's verdict on the PAN, and the name it holds (absent on older checks). */
+  nsdl: { status: string; category: string; nameMatches: boolean; name?: string };
+  result: {
+    pan: { photoMatchesNsdl: boolean; samePan: boolean; dobValid: boolean | null; faceMatch: number | null; faceMatched: boolean | null } | null;
+    aadhaar: { last4: string; state: string; nameMatches: boolean; dobMatches: boolean | null; faceMatch: number | null; faceMatched: boolean | null } | null;
+    bank: { status: string; ifsc: string; accountLast4: string; bankName: string; nameWithBank: string; reference: string; sameAccount: boolean; nameMatches: boolean } | null;
+    selfie: { liveness: string; score: number | null } | null;
+  } | null;
+  /** Why it failed, worded for staff. */
+  problems: string[];
+};
+export type DigioStatus = {
+  /** Digio keys are set on the NSE backend. */
+  configured: boolean;
+  /** Whether "Create investor" needs a passed check (Digio switched on for this investor). */
+  required: boolean;
+  state: DigioState;
+  passed: boolean;
+  check: DigioCheck | null;
+  /** Why "Create investor" would refuse because of the check, or null. */
+  blocker: string | null;
+};
+
+export type Choice = { value: string; label: string };
+export type IndividualOptions = {
+  steps: IndividualStep[];
+  belongsTo: Choice[];
+  occupations: Choice[];
+  incomeSlabs: Choice[];
+  pep: Choice[];
+  relationships: Choice[];
+  states: Choice[];
+  nseLive: boolean;
+};
+
+export const BookTypes = ['ADULT', 'MINOR', 'HUF', 'CORPORATE'] as const;
+export type BookType = (typeof BookTypes)[number];
+export type BookKyc = 'VERIFIED' | 'PENDING' | 'REJECTED';
+export const KycStages = ['IDENTITY_CHECK', 'BANK_VERIFICATION', 'UNDER_REVIEW'] as const;
+export type KycStage = (typeof KycStages)[number];
+export const RejectionCategories = ['NAME_MISMATCH', 'PAN', 'AADHAAR', 'BANK', 'SELFIE', 'KRA', 'NSE_KYC', 'OTHER'] as const;
+export type RejectionCategory = (typeof RejectionCategories)[number];
+/** Why an investor's KYC was refused. `fixable`: staff can correct the details and check again here. */
+export type KycRejection = {
+  reason: string;
+  category: RejectionCategory;
+  source: 'DIGIO' | 'KRA' | 'NSE' | 'APP';
+  at: string | null;
+  attempts: number;
+  fixable: boolean;
+};
+
+/** One row of the Investors list, whichever route the investor came by. */
+export type InvestorBookRow = {
+  id: string;
+  href: string;
+  name: string;
+  guardianName: string | null;
+  type: BookType;
+  /** APP: signed up in the RiSips app. NSE: onboarded on NSE from the admin. */
+  source: 'APP' | 'NSE';
+  pan: string | null;
+  family: string | null;
+  folios: number;
+  aum: string;
+  activeSips: number;
+  kyc: BookKyc;
+  /** Pending KYC: where it stands. Absent on an older API. */
+  kycStage?: KycStage | null;
+  /** Rejected KYC: why. Absent on an older API. */
+  kycRejection?: KycRejection | null;
+  kycResubmitted?: boolean;
+  /** The staff member who added the investor, or "Investor (app)". */
+  addedBy?: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
+  elss: boolean;
+  onboarding: boolean;
+  onboardedAt: string | null;
+};
+
+export type InvestorBook = {
+  items: InvestorBookRow[];
+  total: number;
+  /** The NSE backend didn't answer: NSE clients are missing. */
+  nseUnavailable?: boolean;
+  nextCursor: string | null;
+  counts: Record<'ALL' | 'INDIVIDUAL' | 'ADULT' | 'MINOR' | 'NON_INDIVIDUAL' | 'HUF' | 'CORPORATE', number>;
+  summary: { total: number; families: number; elssInvestors: number; active: number; inactive: number; newThisMonth: number; asOf: string };
+  /** The Pending KYC and KYC Rejections cards. Absent on an older API. */
+  kycSummary?: { pending: number; pendingAddedToday: number; oldestPendingSince: string | null; rejected: number; rejectedThisWeek: number; resubmitted: number };
+};

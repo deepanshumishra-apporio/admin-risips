@@ -37,7 +37,16 @@ export const isGroup = (entry: NavEntry): entry is NavGroup => 'children' in ent
  */
 export const NavEntries: NavEntry[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.read' },
-  { label: 'Investors', href: '/investors', icon: Users, permission: 'investors.read' },
+  {
+    label: 'Investors',
+    key: 'investors',
+    icon: Users,
+    children: [
+      { label: 'All investors', href: '/investors', icon: Users, permission: 'investors.read' },
+      { label: 'Pending KYC', href: '/investors/pending-kyc', icon: Users, permission: 'investors.read' },
+      { label: 'KYC Rejections', href: '/investors/kyc-rejections', icon: Users, permission: 'investors.read' },
+    ],
+  },
   {
     label: 'Orders & SIPs',
     key: 'orders',

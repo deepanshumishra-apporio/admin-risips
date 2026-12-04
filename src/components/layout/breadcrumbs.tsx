@@ -28,6 +28,10 @@ const OffNavSections: Record<string, { label: string; icon: LucideIcon }> = {
 /** Resolves a detail-route id to the name a human would recognise. */
 function resolveLeaf(section: string, segment: string): string {
   if (section === 'investors') {
+    if (segment === 'new') return 'Add investor';
+    if (segment === 'onboarding') return 'Onboarding';
+    if (segment === 'pending-kyc') return 'Pending KYC';
+    if (segment === 'kyc-rejections') return 'KYC Rejections';
     // Live records are addressed by id; the page header carries the name.
     return Investors.find((investor) => investor.id === segment)?.name ?? 'Investor record';
   }
@@ -76,7 +80,8 @@ export function Breadcrumbs(): React.JSX.Element {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
   const section = segments[0] ?? 'dashboard';
-  const sectionItem = NavItemsByHref.get(`/${section}`) ?? OffNavSections[section];
+  // Investors is a group now: its first page is "All investors", but the section is still "Investors".
+  const sectionItem = section === 'investors' ? { label: 'Investors', icon: UsersRound } : NavItemsByHref.get(`/${section}`) ?? OffNavSections[section];
   const SectionIcon = sectionItem?.icon ?? Building2;
   const leaf = segments[1];
 
