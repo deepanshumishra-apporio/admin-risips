@@ -70,6 +70,14 @@ function settledOnNse(kind: HufDocumentKind, huf: HufDetail): string | null {
     const rejected = aof.cams.status === 'REJECTED' || aof.kfin.status === 'REJECTED';
     if (!rejected && (aof.cams.status === 'ACCEPTED' || aof.kfin.status === 'ACCEPTED')) return 'Already on NSE: nothing to upload.';
   }
+  // NSE holds a signed FATCA form (often uploaded on its own portal): another upload would be refused while it is
+  // with the registrars ("FATCA Image already under process"). A registrar's rejection makes it uploadable again.
+  const form = huf.nse?.fatcaImage;
+  if (kind === 'FATCA_FORM' && form?.onFile && form.cams.status !== 'REJECTED' && form.kfin.status !== 'REJECTED') {
+    return form.cams.status === 'ACCEPTED' && form.kfin.status === 'ACCEPTED'
+      ? 'On NSE and accepted by CAMS and KFin: nothing to upload.'
+      : 'On NSE, waiting for CAMS and KFin: nothing to upload.';
+  }
   if (kind === 'CANCELLED_CHEQUE' && huf.nse?.bankStatus?.toUpperCase() === 'ACTIVE') {
     return "Not needed: NSE's bank check has passed.";
   }
@@ -113,6 +121,8 @@ function DocumentRow({ id, kind, title, why, huf }: { id: string; kind: HufDocum
   const files = (huf.files ?? []).filter((f) => f.kind === kind);
   const settled = settledOnNse(kind, huf);
   const done = Boolean(doc?.ok) || settled !== null;
+  // What NSE holds now, with each registrar's verdict, however the file reached NSE.
+  const onNse = kind === 'AOF' ? huf.nse?.aof : kind === 'FATCA_FORM' && huf.nse?.fatcaImage?.onFile ? huf.nse.fatcaImage : null;
   const Icon = done ? CheckCircle2 : doc ? XCircle : Circle;
   return (
     <li className="space-y-2 border-b border-line pb-4 last:border-b-0 last:pb-0">
@@ -124,16 +134,16 @@ function DocumentRow({ id, kind, title, why, huf }: { id: string; kind: HufDocum
           {settled ? <p className="text-[12.5px] font-medium text-success">{settled}</p> : null}
           {doc && !files.length ? (
             <p className="text-[12.5px] text-ink-soft">
-              {doc.ok ? 'Accepted by NSE' : `NSE refused it: ${doc.remark ?? doc.status}`} · {new Date(doc.uploadedAt).toLocaleString('en-IN')} ·{' '}
+              {settled ? 'Earlier upload from here: ' : ''}{doc.ok ? 'Accepted by NSE' : `NSE refused it: ${doc.remark ?? doc.status}`} · {new Date(doc.uploadedAt).toLocaleString('en-IN')} ·{' '}
               {(doc.bytes / 1024).toFixed(0)} KB · uploaded before files were kept, so it can't be opened here
             </p>
           ) : null}
           <UploadedFiles id={id} files={files} />
-          {kind === 'AOF' && huf.nse?.aof ? (
+          {onNse ? (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {(['cams', 'kfin'] as const).map((r) => (
-                <Badge key={r} tone={RegistrarTone[huf.nse!.aof![r].status]}>
-                  {r === 'cams' ? 'CAMS' : 'KFin'}: {huf.nse!.aof![r].remark ?? RegistrarLabel[huf.nse!.aof![r].status]}
+                <Badge key={r} tone={RegistrarTone[onNse[r].status]}>
+                  {r === 'cams' ? 'CAMS' : 'KFin'}: {onNse[r].remark ?? RegistrarLabel[onNse[r].status]}
                 </Badge>
               ))}
             </div>

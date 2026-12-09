@@ -112,8 +112,12 @@ export function OnboardingPanel({ huf, options }: { huf: HufDetail; options: Huf
       {nse?.fatca || nse?.aof ? (
         <Card>
           <CardHeader title="At the registrars" subtitle={`CAMS and KFin, read ${formatDateTime(nse.checkedAt)}. A rejection holds up orders in that registrar's funds.`} />
-          <CardBody className="grid gap-5 sm:grid-cols-2">
-            {([['FATCA declaration', nse.fatca], ['Account opening form (AOF)', nse.aof]] as const).map(([title, v]) => (
+          <CardBody className="grid gap-5 sm:grid-cols-3">
+            {([
+              ['FATCA declaration', nse.fatca],
+              ['Signed FATCA form', nse.fatcaImage?.onFile ? nse.fatcaImage : null],
+              ['Account opening form (AOF)', nse.aof],
+            ] as const).map(([title, v]) => (
               <div key={title} className="space-y-2">
                 <p className="text-[12.5px] font-medium text-ink">{title}</p>
                 {v ? (
