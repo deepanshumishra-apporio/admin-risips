@@ -1134,8 +1134,10 @@ export type HufDetail = HufListItem & {
      * on its link with the OTP. With it, an individual needs no signed AOF. Null when NSE reports nothing.
      */
     elog?: boolean | null;
-    /** The signed AOF at CAMS and KFin; null until one is uploaded. */
+    /** The signed AOF at CAMS and KFin, however it reached NSE; null until NSE has one. */
     aof?: { cams: HufRegistrarStatus; kfin: HufRegistrarStatus; uploadedAt: string | null } | null;
+    /** The signed FATCA form (image) as NSE holds it, also one uploaded on NSE's portal; null when NSE reports nothing. */
+    fatcaImage?: { onFile: boolean; cams: HufRegistrarStatus; kfin: HufRegistrarStatus } | null;
     /** NSE's KYC check on the entity's PAN (Client KYC Status Report); `failed` blocks orders. */
     kyc?: { status: string; remark: string | null; failed: boolean } | null;
     checkedAt: string;
