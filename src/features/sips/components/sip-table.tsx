@@ -6,6 +6,7 @@ import { formatDate, formatInrString } from '@/utils/format';
 
 export const SipStatusBadge: Record<SipStatus, { label: string; tone: BadgeTone }> = {
   ACTIVE: { label: 'Active', tone: 'success' },
+  SCHEDULED: { label: 'Scheduled', tone: 'warn' },
   PAYMENT_RECEIVED: { label: 'Payment received', tone: 'warn' },
   PAUSED: { label: 'Paused', tone: 'warn' },
   BOUNCED: { label: 'Bounced', tone: 'danger' },
