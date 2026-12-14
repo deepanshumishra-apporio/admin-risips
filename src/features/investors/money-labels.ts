@@ -43,4 +43,4 @@ export function stateTone(state: string): BadgeTone {
 }
 
 export const isLivePlan = (state: string): boolean =>
-  ['ACTIVE', 'PAYMENT_RECEIVED', 'CONFIRMED', 'SUBMITTED', 'REVIEW_COMPLETED', 'CREATED'].includes(state.toUpperCase());
+  ['ACTIVE', 'SCHEDULED', 'PAYMENT_RECEIVED', 'CONFIRMED', 'SUBMITTED', 'REVIEW_COMPLETED', 'CREATED'].includes(state.toUpperCase());
